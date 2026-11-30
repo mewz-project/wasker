@@ -17,7 +17,7 @@ pub struct Args {
     #[arg(short, long, default_value = "./wasm.o")]
     pub output_file: path::PathBuf,
 
-    /// LLVM CPU to generate code for, e.g. x86-64-v3; "native" uses the CPU of this machine
+    /// LLVM CPU to generate code for, e.g. x86-64-v3
     #[arg(long, default_value = "native")]
     pub cpu: String,
 }
