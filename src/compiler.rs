@@ -103,21 +103,21 @@ fn get_target_machine(cpu: &str) -> Result<targets::TargetMachine, String> {
     let triple = TargetMachine::get_default_triple();
     let target = Target::from_triple(&triple).map_err(|e| format!("failed to get target: {e}"))?;
 
-    let host_cpu = TargetMachine::get_host_cpu_name();
-    let host_features = TargetMachine::get_host_cpu_features();
-    let (cpu, features) = match cpu {
-        "native" => (
-            host_cpu.to_str().expect("error get cpu info"),
-            host_features.to_str().expect("error get features"),
-        ),
-        cpu => (cpu, ""),
+    let (cpu, features) = if cpu == "native" {
+        (
+            TargetMachine::get_host_cpu_name().to_string(),
+            TargetMachine::get_host_cpu_features().to_string(),
+        )
+    } else {
+        (cpu.to_owned(), String::new())
     };
+    log::info!("target cpu: {cpu}");
 
     let opt_level = inkwell::OptimizationLevel::Aggressive;
     let reloc_mode = RelocMode::Default;
     let code_model = CodeModel::Default;
 
     target
-        .create_target_machine(&triple, cpu, features, opt_level, reloc_mode, code_model)
+        .create_target_machine(&triple, &cpu, &features, opt_level, reloc_mode, code_model)
         .ok_or("failed to get target machine".to_string())
 }
