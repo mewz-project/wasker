@@ -82,21 +82,26 @@ pub fn gen_xor(environment: &mut Environment<'_, '_>) -> Result<()> {
 
 pub fn gen_shl(environment: &mut Environment<'_, '_>) -> Result<()> {
     let (v1, v2) = environment.pop2();
-    let res = environment
-        .builder
-        .build_left_shift(v1.into_int_value(), v2.into_int_value(), "")?;
+    let (v1, v2) = (v1.into_int_value(), v2.into_int_value());
+    let mask = v1
+        .get_type()
+        .const_int(u64::from(v1.get_type().get_bit_width() - 1), false);
+    let v2 = environment.builder.build_and(v2, mask, "")?;
+    let res = environment.builder.build_left_shift(v1, v2, "")?;
     environment.stack.push(res.as_basic_value_enum());
     Ok(())
 }
 
 pub fn gen_shr(environment: &mut Environment<'_, '_>, sign_extend: bool) -> Result<()> {
     let (v1, v2) = environment.pop2();
-    let res = environment.builder.build_right_shift(
-        v1.into_int_value(),
-        v2.into_int_value(),
-        sign_extend,
-        "",
-    )?;
+    let (v1, v2) = (v1.into_int_value(), v2.into_int_value());
+    let mask = v1
+        .get_type()
+        .const_int(u64::from(v1.get_type().get_bit_width() - 1), false);
+    let v2 = environment.builder.build_and(v2, mask, "")?;
+    let res = environment
+        .builder
+        .build_right_shift(v1, v2, sign_extend, "")?;
     environment.stack.push(res.as_basic_value_enum());
     Ok(())
 }
