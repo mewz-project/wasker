@@ -17,8 +17,12 @@ pub struct Args {
     #[arg(short, long, default_value = "./wasm.o")]
     pub output_file: path::PathBuf,
 
-    /// LLVM CPU to generate code for, e.g. x86-64-v3
-    #[arg(long, default_value = "native")]
+    /// LLVM CPU to generate code for
+    ///
+    /// native: the CPU running Wasker
+    /// x86-64, x86-64-v2, x86-64-v3, x86-64-v4: the x86-64 microarchitecture levels
+    /// skylake, znver4, ...: other LLVM CPU names (`llc -mcpu=help` lists them)
+    #[arg(long, default_value = "native", verbatim_doc_comment)]
     pub cpu: String,
 }
 
