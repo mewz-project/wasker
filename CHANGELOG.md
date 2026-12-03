@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/mewz-project/wasker/compare/v0.2.5...v0.3.0) - 2026-12-03
+
+### Fixed
+
+- fix trunc_sat operations ([#144](https://github.com/mewz-project/wasker/pull/144))
+
+### Other
+
+- Mask the shift count of shl and shr ([#168](https://github.com/mewz-project/wasker/pull/168))
+- Add --cpu option to choose the target CPU ([#167](https://github.com/mewz-project/wasker/pull/167))
+- *(deps)* bump log from 0.4.34 to 0.4.35 ([#163](https://github.com/mewz-project/wasker/pull/163))
+- *(deps)* bump wast from 261.0.0 to 263.0.0 ([#161](https://github.com/mewz-project/wasker/pull/161))
+- Zero-extend memory.copy/memory.fill operands to i64 ([#166](https://github.com/mewz-project/wasker/pull/166))
+- propagate NaN and order signed zeros in float min/max ([#162](https://github.com/mewz-project/wasker/pull/162))
+- Run spectest directly ([#153](https://github.com/mewz-project/wasker/pull/153))
+
 ## [0.2.5](https://github.com/mewz-project/wasker/compare/v0.2.4...v0.2.5) - 2026-09-27
 
 ### Other
