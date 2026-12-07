@@ -27,7 +27,7 @@ pub struct Args {
     #[arg(long, default_value = "native", verbatim_doc_comment)]
     pub cpu: String,
 
-    /// Number of parts to compile in parallel (more than 1 needs `ld` to combine them)
+    /// Number of parallel jobs. More than 1 needs `ld`.
     #[arg(short, long, default_value_t = 1)]
     pub jobs: usize,
 }
@@ -102,10 +102,10 @@ pub fn compile_wasm(wasm: &[u8], args: &Args) -> Result<()> {
     Ok(())
 }
 
-// LLVM recurses deeply on large functions
-const PART_THREAD_STACK_SIZE: usize = 256 << 20;
+// Same stack size as the main thread
+const PART_THREAD_STACK_SIZE: usize = 8 << 20;
 
-/// Split the functions of the code section into at most `jobs` contiguous ranges of similar byte size.
+/// Split functions into at most `jobs` ranges of similar byte size.
 fn partition_functions(wasm: &[u8], jobs: usize) -> Result<Vec<Range<u32>>> {
     let mut sizes = Vec::new();
     for payload in wasmparser::Parser::new(0).parse_all(wasm) {
@@ -133,7 +133,6 @@ fn partition_functions(wasm: &[u8], jobs: usize) -> Result<Vec<Range<u32>>> {
     Ok(ranges)
 }
 
-/// Compile the functions in `code_range` into an object file.
 fn compile_part(
     wasm: &[u8],
     cpu: &TargetCpu,

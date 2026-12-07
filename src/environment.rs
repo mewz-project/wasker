@@ -76,10 +76,9 @@ pub struct Environment<'a, 'b> {
     pub global_memory_size: Option<GlobalValue<'a>>,
     pub fn_memory_grow: Option<FunctionValue<'a>>,
 
-    // Index range (in the code section) of the functions this module defines
+    // Code section indices of the functions this module defines
     pub code_range: Range<u32>,
-    // The primary module defines wasker_main, the globals, the table and the data;
-    // the other modules only declare them
+    // Only the primary module defines wasker_main, the globals, the table and the data
     pub is_primary: bool,
 }
 
