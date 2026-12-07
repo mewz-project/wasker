@@ -9,8 +9,7 @@ use inkwell::{
     types::{BasicTypeEnum, FunctionType},
     values::{BasicValueEnum, FunctionValue, GlobalValue, IntValue},
 };
-use std::path::Path;
-
+use std::ops::Range;
 
 use crate::inkwell::{InkwellInsts, InkwellTypes};
 use crate::insts::control::{ControlFrame, UnreachableReason};
@@ -26,9 +25,6 @@ pub enum Global<'a> {
 }
 
 pub struct Environment<'a, 'b> {
-    // Output dir
-    pub output_file: &'b Path,
-
     // Inkwell code generator
     pub context: &'a Context,
     pub module: &'b Module<'a>,
@@ -79,19 +75,24 @@ pub struct Environment<'a, 'b> {
     // Memory
     pub global_memory_size: Option<GlobalValue<'a>>,
     pub fn_memory_grow: Option<FunctionValue<'a>>,
+
+    // Code section indices of the functions this module defines
+    pub code_range: Range<u32>,
+    // Only the primary module defines wasker_main, the globals, the table and the data
+    pub is_primary: bool,
 }
 
 impl<'a, 'b> Environment<'a, 'b> {
     pub fn new(
-        output_file: &'b Path,
         context: &'a Context,
         module: &'b Module<'a>,
         builder: Builder<'a>,
         inkwell_types: InkwellTypes<'a>,
         inkwell_insts: InkwellInsts<'a>,
+        code_range: Range<u32>,
+        is_primary: bool,
     ) -> Self {
         Self {
-            output_file,
             context,
             module,
             builder,
@@ -117,6 +118,8 @@ impl<'a, 'b> Environment<'a, 'b> {
             global_table: None,
             global_memory_size: None,
             fn_memory_grow: None,
+            code_range,
+            is_primary,
         }
     }
 
