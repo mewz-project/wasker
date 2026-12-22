@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/mewz-project/wasker/compare/v0.2.5...v0.3.0) - 2026-12-22
+
+### Fixed
+
+- fix trunc_sat operations ([#144](https://github.com/mewz-project/wasker/pull/144))
+
+### Other
+
+- Compile in parallel ([#169](https://github.com/mewz-project/wasker/pull/169))
+- Fix static release build ([#175](https://github.com/mewz-project/wasker/pull/175))
+- Update Rust target to wasm32-wasip1 ([#176](https://github.com/mewz-project/wasker/pull/176))
+- *(deps)* bump rust from 1.98.0-bookworm to 1.100.0-bookworm ([#164](https://github.com/mewz-project/wasker/pull/164))
+- *(deps)* bump wat from 1.261.0 to 1.263.0 ([#160](https://github.com/mewz-project/wasker/pull/160))
+- *(deps)* bump inkwell from 0.10.0 to 0.11.0 ([#158](https://github.com/mewz-project/wasker/pull/158))
+- *(deps)* bump actions/checkout from 6 to 7 ([#139](https://github.com/mewz-project/wasker/pull/139))
+- Mask the shift count of shl and shr ([#168](https://github.com/mewz-project/wasker/pull/168))
+- Add --cpu option to choose the target CPU ([#167](https://github.com/mewz-project/wasker/pull/167))
+- *(deps)* bump log from 0.4.34 to 0.4.35 ([#163](https://github.com/mewz-project/wasker/pull/163))
+- *(deps)* bump wast from 261.0.0 to 263.0.0 ([#161](https://github.com/mewz-project/wasker/pull/161))
+- Zero-extend memory.copy/memory.fill operands to i64 ([#166](https://github.com/mewz-project/wasker/pull/166))
+- propagate NaN and order signed zeros in float min/max ([#162](https://github.com/mewz-project/wasker/pull/162))
+- Run spectest directly ([#153](https://github.com/mewz-project/wasker/pull/153))
+
 ## [0.2.5](https://github.com/mewz-project/wasker/compare/v0.2.4...v0.2.5) - 2026-09-27
 
 ### Other
