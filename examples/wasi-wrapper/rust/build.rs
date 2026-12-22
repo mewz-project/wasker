@@ -13,11 +13,11 @@ fn main() {
 
     std::env::set_current_dir(wasm_path).unwrap();
     Command::new("cargo")
-        .args(["build", "--target=wasm32-wasi"])
+        .args(["build", "--target=wasm32-wasip1"])
         .status()
         .expect("failed to compile target into WASM");
     Command::new("wasker")
-        .args(["-o", &target_obj_name, "target/wasm32-wasi/debug/rust.wasm"])
+        .args(["-o", &target_obj_name, "target/wasm32-wasip1/debug/rust.wasm"])
         .status()
         .expect("failed to compile target into obj");
 

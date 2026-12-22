@@ -44,22 +44,24 @@ Please refer [examples](./examples) for building Wasm from Rust and Go.
 
 ```
 git clone https://github.com/mewz-project/wasker.git
-cd examples/rust
-rustup target add wasm32-wasi
-cargo build --target wasm32-wasi
+cd wasker/examples/rust
+rustup target add wasm32-wasip1
+cargo build --target wasm32-wasip1
+cd ../..
 ```
 ### example2
 We also provide a pre-built simple Wasm binary.
 ```
 git clone https://github.com/mewz-project/wasker.git
+cd wasker
 ls helloworld.wat
 ```
 
 ## Step3: Run Wasker to compile Wasm
 ### example1
 ```
-$ wasker examples/rust/target/wasm32-wasi/debug/rust.wasm
-[2024-03-19T12:10:20Z INFO  wasker::compiler] input: examples/rust/target/wasm32-wasi/debug/rust.wasm
+$ wasker examples/rust/target/wasm32-wasip1/debug/rust.wasm
+[2024-03-19T12:10:20Z INFO  wasker::compiler] input: examples/rust/target/wasm32-wasip1/debug/rust.wasm
 [2024-03-19T12:10:20Z INFO  wasker::compiler] write to ./wasm.ll
 [2024-03-19T12:10:20Z INFO  wasker::compiler] write to ./wasm.o, it may take a while
 [2024-03-19T12:10:21Z INFO  wasker::compiler] Compile success

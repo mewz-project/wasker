@@ -2,12 +2,12 @@
 
 ## Build Wasm binary from Rust
 ```
-cd Wasker/example/rust
+cd wasker/examples/rust
 
 # Add Wasm target if you haven't done yet
-rustup target add wasm32-wasi
+rustup target add wasm32-wasip1
 
 # Build
-# Wasm file will be generated at target/wasm32-wasi/debug/rust.wasm
-cargo build --target wasm32-wasi
+# Wasm file will be generated at target/wasm32-wasip1/debug/rust.wasm
+cargo build --target wasm32-wasip1
 ```
