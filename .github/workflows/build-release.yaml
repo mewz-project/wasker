@@ -96,7 +96,7 @@ jobs:
           docker exec -i alpine bash -e <<'EOF'
           . "$HOME/.cargo/env"
           export LLVM_SYS_221_PREFIX=/opt/llvm
-          cargo build --release --features inkwell/llvm22-1-force-static
+          cargo rustc --release --bin wasker --features inkwell/llvm22-1-force-static -- -C link-arg=-lgcc
           strip target/release/wasker
           EOF
 
