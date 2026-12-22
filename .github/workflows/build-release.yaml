@@ -7,12 +7,6 @@ on:
         description: Release tag to build and upload assets to
         required: true
         type: string
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag to build and upload assets to
-        required: true
-        type: string
 
 permissions:
   contents: write
@@ -40,7 +34,6 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
 
-      # JavaScript actions do not run in Alpine job containers on arm64
       - name: Start Alpine container
         run: |
           mkdir -p "$RUNNER_TEMP/llvm"
