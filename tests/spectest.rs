@@ -380,10 +380,12 @@ fn describe_status(status: ExitStatus) -> String {
 
 /// Run Wasker on `wasm` and return its exit status and stderr.
 fn run_wasker(wasm_path: &Path, obj_path: &Path) -> (ExitStatus, String) {
-    let output = command_with_timeout(Path::new(WASKER))
-        .arg(wasm_path)
-        .arg("-o")
-        .arg(obj_path)
+    let mut command = command_with_timeout(Path::new(WASKER));
+    command.arg(wasm_path).arg("-o").arg(obj_path);
+    if let Ok(jobs) = std::env::var("WASKER_JOBS") {
+        command.arg("--jobs").arg(jobs);
+    }
+    let output = command
         .env("RUST_LOG", "error")
         .output()
         .expect("run wasker");

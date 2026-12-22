@@ -33,3 +33,7 @@ jobs:
         uses: ./.github/workflows/actions/setup
       - name: Run test
         run: cargo test --all -- --nocapture
+      - name: Run test (2 jobs)
+        run: cargo test --all -- --nocapture
+        env:
+          WASKER_JOBS: 2

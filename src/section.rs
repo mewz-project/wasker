@@ -108,6 +108,7 @@ pub fn translate_module(mut data: &[u8], environment: &mut Environment<'_, '_>) 
 
     match code_section_data {
         Some(mut cs_data) => {
+            let mut code_idx = 0;
             while let Chunk::Parsed { consumed, payload } =
                 parser.parse(cs_data, false).expect("Error parse")
             {
@@ -115,7 +116,10 @@ pub fn translate_module(mut data: &[u8], environment: &mut Environment<'_, '_>) 
                 match payload {
                     Payload::CodeSectionStart { .. } => (),
                     Payload::CodeSectionEntry(f) => {
-                        parse_code_section(f, environment)?;
+                        if environment.code_range.contains(&code_idx) {
+                            parse_code_section(f, code_idx, environment)?;
+                        }
+                        code_idx += 1;
                     }
                     _other => {
                         log::error!("Unexpected payload");
@@ -129,7 +133,9 @@ pub fn translate_module(mut data: &[u8], environment: &mut Environment<'_, '_>) 
     }
 
     // complete wasker_main and wasker_init
-    complete(environment)?;
+    if environment.is_primary {
+        complete(environment)?;
+    }
     Ok(())
 }
 
@@ -200,6 +206,28 @@ fn define_functions(environment: &mut Environment<'_, '_>) -> Result<()> {
 // Setup wasker_main and wasker_init
 // Create these block then call memory_base()
 fn setup(environment: &mut Environment<'_, '_>) -> Result<()> {
+    let fn_type_memory_grow = environment
+        .inkwell_types
+        .i32_type
+        .fn_type(&[environment.inkwell_types.i32_type.into()], false);
+    let fn_memory_grow = environment
+        .module
+        .add_function("memory_grow", fn_type_memory_grow, None);
+    environment.fn_memory_grow = Some(fn_memory_grow);
+
+    // Define Linear memory base as Global
+    let linear_memory_offset_global = environment.module.add_global(
+        environment.inkwell_types.i8_ptr_type,
+        Some(AddressSpace::default()),
+        "linm_global",
+    );
+    environment.linear_memory_offset_global = Some(linear_memory_offset_global);
+    if !environment.is_primary {
+        return Ok(());
+    }
+    linear_memory_offset_global
+        .set_initializer(&environment.inkwell_types.i8_ptr_type.const_zero());
+
     // Define wasker_main function
     let wasker_main_fn_type = environment.inkwell_types.void_type.fn_type(&[], false);
     let wasker_main_fn = environment
@@ -225,23 +253,6 @@ fn setup(environment: &mut Environment<'_, '_>) -> Result<()> {
     let memory_base_fn = environment
         .module
         .add_function("memory_base", memory_base_fn_type, None);
-    let fn_type_memory_grow = environment
-        .inkwell_types
-        .i32_type
-        .fn_type(&[environment.inkwell_types.i32_type.into()], false);
-    let fn_memory_grow = environment
-        .module
-        .add_function("memory_grow", fn_type_memory_grow, None);
-    environment.fn_memory_grow = Some(fn_memory_grow);
-
-    // Define Linear memory base as Global
-    let linear_memory_offset_global = environment.module.add_global(
-        environment.inkwell_types.i8_ptr_type,
-        Some(AddressSpace::default()),
-        "linm_global",
-    );
-    linear_memory_offset_global
-        .set_initializer(&environment.inkwell_types.i8_ptr_type.const_zero());
 
     // Call memory_base
     let linear_memory_offset = environment
@@ -252,7 +263,6 @@ fn setup(environment: &mut Environment<'_, '_>) -> Result<()> {
         linear_memory_offset_global.as_pointer_value(),
         linear_memory_offset.into_pointer_value(),
     )?;
-    environment.linear_memory_offset_global = Some(linear_memory_offset_global);
 
     let linear_memory_offset_int = environment.builder.build_ptr_to_int(
         linear_memory_offset.into_pointer_value(),
@@ -391,13 +401,16 @@ fn parse_memory_section(
         Some(AddressSpace::default()),
         "global_mem_size",
     );
+    environment.global_memory_size = Some(global);
+    if !environment.is_primary {
+        return Ok(());
+    }
     global.set_initializer(
         &environment
             .inkwell_types
             .i32_type
             .const_int(size as u64, false),
     );
-    environment.global_memory_size = Some(global);
 
     // malloc memory from OS
     environment.builder.build_call(
@@ -467,22 +480,13 @@ fn parse_global_section(
                 environment
                     .module
                     .add_global(ty, Some(AddressSpace::default()), &gname);
-            match init_val.get_type() {
-                BasicTypeEnum::IntType(..) => {
-                    global_value.set_initializer(&init_val.into_int_value());
-                }
-                BasicTypeEnum::FloatType(..) => {
-                    global_value.set_initializer(&init_val.into_float_value());
-                }
-                _other => {
-                    bail!("Unsupposed Global mutable value");
-                }
+            if environment.is_primary {
+                global_value.set_initializer(&init_val);
             }
             environment.global.push(Global::Mut {
                 ptr_to_value: global_value,
                 ty,
             });
-            global_value.set_initializer(&init_val);
         } else {
             // declare as BasicValueEnum
             environment.global.push(Global::Const { value: init_val });
@@ -555,6 +559,9 @@ fn parse_element_section(
                             "global_table",
                         );
                         environment.global_table = Some(global_table);
+                        if !environment.is_primary {
+                            continue;
+                        }
 
                         // Initialize function pointer array
                         let mut fpointers: Vec<PointerValue> = Vec::new();
@@ -593,6 +600,10 @@ fn parse_data_section(
     datas: DataSectionReader,
     environment: &mut Environment<'_, '_>,
 ) -> Result<()> {
+    if !environment.is_primary {
+        return Ok(());
+    }
+
     // Move position to init block
     environment.builder.position_at_end(
         environment
@@ -731,14 +742,13 @@ fn parse_custom_section(
     Ok(())
 }
 
-fn parse_code_section(f: FunctionBody, environment: &mut Environment<'_, '_>) -> Result<()> {
+fn parse_code_section(
+    f: FunctionBody,
+    code_idx: u32,
+    environment: &mut Environment<'_, '_>,
+) -> Result<()> {
     // Move to function
-    environment.current_function_idx = if environment.current_function_idx == u32::MAX {
-        // init
-        environment.import_section_size
-    } else {
-        environment.current_function_idx + 1
-    };
+    environment.current_function_idx = environment.import_section_size + code_idx;
     log::trace!("### function idx = {}", environment.current_function_idx);
 
     // Create block
