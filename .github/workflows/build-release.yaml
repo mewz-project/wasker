@@ -7,6 +7,12 @@ on:
         description: Release tag to build and upload assets to
         required: true
         type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and upload assets to
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -18,7 +24,6 @@ jobs:
   build:
     name: Build (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
-    container: alpine:3.21
     strategy:
       fail-fast: false
       matrix:
@@ -35,27 +40,33 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
 
-      - name: Install build dependencies
+      # JavaScript actions do not run in Alpine job containers on arm64
+      - name: Start Alpine container
         run: |
-          apk add --no-cache \
+          mkdir -p "$RUNNER_TEMP/llvm"
+          docker run -d --name alpine \
+            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/llvm:/opt/llvm" -w /src \
+            alpine:3.21 sleep infinity
+          docker exec alpine apk add --no-cache \
             alpine-sdk bash cmake curl file git ninja python3 xz \
             flex bison samurai \
             zlib-dev zstd-dev libxml2-dev libffi-dev \
             zlib-static zstd-static libxml2-static
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+          docker exec alpine sh -c \
+            'curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal'
 
       - name: Restore LLVM cache
         id: llvm-cache
         uses: actions/cache/restore@v6
         with:
-          path: /opt/llvm
+          path: ${{ runner.temp }}/llvm
           key: llvm-musl-${{ matrix.arch }}-${{ env.LLVM_VERSION }}
 
       - name: Build LLVM from source
         if: steps.llvm-cache.outputs.cache-hit != 'true'
         run: |
+          docker exec -i alpine bash -e <<'EOF'
+          cd /tmp
           LLVM_SRC=llvm-project-${{ env.LLVM_VERSION }}.src
           wget -q "https://github.com/llvm/llvm-project/releases/download/llvmorg-${{ env.LLVM_VERSION }}/${LLVM_SRC}.tar.xz"
           tar -xf "${LLVM_SRC}.tar.xz"
@@ -78,32 +89,28 @@ jobs:
             -DLLVM_BUILD_LLVM_DYLIB=OFF \
             -DLLVM_LINK_LLVM_DYLIB=OFF
           cmake --build /tmp/llvm-build --target install -j "$(nproc)"
+          EOF
 
       - name: Save LLVM cache
         if: steps.llvm-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: /opt/llvm
+          path: ${{ runner.temp }}/llvm
           key: llvm-musl-${{ matrix.arch }}-${{ env.LLVM_VERSION }}
 
       - name: Build fully static release binary
-        env:
-          LLVM_SYS_221_PREFIX: /opt/llvm
         run: |
-          export PATH="/opt/llvm/bin:$PATH"
-          export RUSTFLAGS="-C link-arg=-static"
-          llvm-config --version
+          docker exec -i alpine bash -e <<'EOF'
+          . "$HOME/.cargo/env"
+          export LLVM_SYS_221_PREFIX=/opt/llvm
           cargo build --release --features inkwell/llvm22-1-force-static
           strip target/release/wasker
+          EOF
 
       - name: Verify binary is static
         run: |
-          file target/release/wasker
-          if ldd target/release/wasker; then
-            echo "expected a fully static binary" >&2
-            exit 1
-          fi
-          ./target/release/wasker --help
+          file target/release/wasker | grep -E "static-pie linked|statically linked"
+          ./target/release/wasker helloworld.wat -o /tmp/wasm.o
 
       - name: Prepare release binary
         env:
