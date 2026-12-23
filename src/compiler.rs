@@ -67,6 +67,7 @@ pub fn compile_wasm(wasm: &[u8], args: &Args) -> Result<()> {
             Some(&ll_path),
         )?;
     } else {
+        check_ld()?;
         log::info!(
             "write to {} in {} parts, it may take a while",
             obj_path.display(),
@@ -195,6 +196,14 @@ fn compile_part(
         optimize.as_secs_f64(),
         start.elapsed().as_secs_f64()
     );
+    Ok(())
+}
+
+fn check_ld() -> Result<()> {
+    std::process::Command::new("ld")
+        .arg("--version")
+        .output()
+        .context("fail to run ld. Install binutils or use --jobs 1")?;
     Ok(())
 }
 
