@@ -8,7 +8,7 @@ use clap::Parser;
 use inkwell::{context, passes::PassBuilderOptions, targets};
 use std::ops::Range;
 use std::path;
-use wasmparser::Payload;
+use wasmparser::{Payload, Validator, WasmFeatures};
 use wat;
 
 #[derive(Parser, Debug)]
@@ -36,18 +36,26 @@ pub struct Args {
 pub fn compile_wasm_from_file(args: &Args) -> Result<()> {
     // Load bytes as either *.wat or *.wasm
     log::info!("input: {}", args.input_file.as_path().display());
-    let buf: Vec<u8> = std::fs::read(&args.input_file).expect("error read file");
+    let buf: Vec<u8> = std::fs::read(&args.input_file)
+        .with_context(|| format!("fail to read {}", args.input_file.display()))?;
 
     // If input is *.wat, convert it into *wasm
     // If input is *.wasm, do nothing
-    let wasm = wat::parse_bytes(&buf).expect("error translate wat");
-    assert!(wasm.starts_with(b"\0asm"));
+    let wasm = wat::parse_bytes(&buf).context("fail to parse wat")?;
 
     compile_wasm(&wasm, args)
 }
 
 /// Receive a Wasm binary and compile it into ELF binary.
 pub fn compile_wasm(wasm: &[u8], args: &Args) -> Result<()> {
+    let features = WasmFeatures {
+        tail_call: false,
+        ..Default::default()
+    };
+    Validator::new_with_features(features)
+        .validate_all(wasm)
+        .context("invalid Wasm")?;
+
     targets::Target::initialize_native(&targets::InitializationConfig::default())
         .map_err(|e| anyhow!("failed to initialize native target: {e}"))?;
 

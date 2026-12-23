@@ -289,7 +289,7 @@ fn run_wast(file: &str) {
                 stats.record(result, format!("{file}:{line}"), &mut failures);
             }
             WastDirective::AssertInvalid { mut module, .. } => {
-                if is_ignored(file, line, None) || assert_invalid_ignored() {
+                if is_ignored(file, line, None) {
                     stats.ignored += 1;
                     continue;
                 }
@@ -354,12 +354,6 @@ fn is_ignored(file: &str, line: usize, invoke: Option<&str>) -> bool {
         Ignore::Invoke { wast, name, .. } => *wast == file && Some(*name) == invoke,
         _ => false,
     })
-}
-
-fn assert_invalid_ignored() -> bool {
-    IGNORE_LIST
-        .iter()
-        .any(|ignore| matches!(ignore, Ignore::AssertInvalid { .. }))
 }
 
 /// Run `program` with the time limit. `timeout` exits with 124 when the limit is exceeded.
