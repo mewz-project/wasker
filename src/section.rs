@@ -8,11 +8,11 @@ use inkwell::{
     AddressSpace,
 };
 use wasmparser::{
-    Chunk, CustomSectionReader, DataKind, DataSectionReader, Element, ElementItems, ElementKind,
+    BinaryReader, Chunk, CustomSectionReader, DataKind, DataSectionReader, Element, ElementItems, ElementKind,
     ElementSectionReader, ExportSectionReader, FunctionBody, FunctionSectionReader,
     GlobalSectionReader, ImportSectionReader, MemorySectionReader, Name, NameSectionReader,
     Operator, Parser, Payload, SectionLimited, TableSectionReader, TypeRef, TypeSectionReader,
-    ValType,
+    ValType, WasmFeatures,
 };
 
 
@@ -31,16 +31,15 @@ pub fn translate_module(mut data: &[u8], environment: &mut Environment<'_, '_>) 
     // Parse CustomSectionReader in advance to get function name
 
     // Parse Wasm binary and generate LLVM IR
-    let mut code_section_data: Option<&[u8]> = None;
+    let mut code_idx = 0;
+    let mut function_bodies: Vec<(u32, FunctionBody)> = Vec::new();
     let mut elements_section: Option<SectionLimited<'_, Element<'_>>> = None;
 
     let mut parser = Parser::new(0);
+    parser.set_features(WasmFeatures::WASM2);
     loop {
         let payload = match parser.parse(data, true)? {
             Chunk::Parsed { consumed, payload } => {
-                if let Payload::CodeSectionStart { size, .. } = &payload {
-                    code_section_data = Some(&data[..(*size as usize + consumed)]);
-                }
                 data = &data[consumed..];
                 payload
             }
@@ -77,8 +76,12 @@ pub fn translate_module(mut data: &[u8], environment: &mut Environment<'_, '_>) 
             Payload::DataSection(datas) => {
                 parse_data_section(datas, environment)?;
             }
-            Payload::CodeSectionEntry(_) => {
+            Payload::CodeSectionEntry(f) => {
                 // parse later
+                if environment.code_range.contains(&code_idx) {
+                    function_bodies.push((code_idx, f));
+                }
+                code_idx += 1;
             }
             Payload::CustomSection(c) => {
                 parse_custom_section(c, environment)?;
@@ -90,10 +93,8 @@ pub fn translate_module(mut data: &[u8], environment: &mut Environment<'_, '_>) 
             Payload::Version { num, encoding, .. } => {
                 log::trace!("version:{num}, encoding: {encoding:?}");
             }
-            Payload::CodeSectionStart { count, range, size } => {
-                log::trace!("CodeSectionStart: count:{count}, range:{range:?}, size:{size}",);
-                parser.skip_section();
-                data = &data[size as usize..];
+            Payload::CodeSectionStart { count, size, .. } => {
+                log::trace!("CodeSectionStart: count:{count}, size:{size}");
             }
             _other => {
                 log::warn!("Unimplemented Section. Run with `RUST_LOG=trace` environment variable for more info.");
@@ -106,30 +107,11 @@ pub fn translate_module(mut data: &[u8], environment: &mut Environment<'_, '_>) 
         parse_element_section(element_section, environment)?;
     }
 
-    match code_section_data {
-        Some(mut cs_data) => {
-            let mut code_idx = 0;
-            while let Chunk::Parsed { consumed, payload } =
-                parser.parse(cs_data, false).expect("Error parse")
-            {
-                cs_data = &cs_data[consumed..];
-                match payload {
-                    Payload::CodeSectionStart { .. } => (),
-                    Payload::CodeSectionEntry(f) => {
-                        if environment.code_range.contains(&code_idx) {
-                            parse_code_section(f, code_idx, environment)?;
-                        }
-                        code_idx += 1;
-                    }
-                    _other => {
-                        log::error!("Unexpected payload");
-                    }
-                }
-            }
-        }
-        None => {
-            log::error!("CodeSection empty");
-        }
+    if function_bodies.is_empty() {
+        log::error!("CodeSection empty");
+    }
+    for (code_idx, f) in function_bodies {
+        parse_code_section(f, code_idx, environment)?;
     }
 
     // complete wasker_main and wasker_init
@@ -313,9 +295,9 @@ fn parse_type_section(
     types: TypeSectionReader,
     environment: &mut Environment<'_, '_>,
 ) -> Result<()> {
-    for entry in types {
+    for entry in types.into_iter_err_on_gc_types() {
         log::trace!("Type Section: {entry:?}");
-        if let anyhow::Result::Ok(wasmparser::Type::Func(functype)) = entry {
+        if let anyhow::Result::Ok(functype) = entry {
             let params = functype.params();
             let returns = functype.results();
 
@@ -353,7 +335,7 @@ fn parse_import_section(
     imports: ImportSectionReader,
     environment: &mut Environment<'_, '_>,
 ) -> Result<()> {
-    for import in imports {
+    for import in imports.into_imports() {
         let import = import?;
         match import.ty {
             TypeRef::Func(ty) => {
@@ -447,9 +429,9 @@ fn parse_global_section(
         let ty = wasmparser_to_inkwell(&global.ty.content_type, &environment.inkwell_types)?;
 
         // Get initial value
-        let init_expr_binary_reader = &mut global.init_expr.get_binary_reader();
+        let init_expr_binary_reader = &mut global.init_expr.get_operators_reader();
         let init_val: BasicValueEnum = match init_expr_binary_reader
-            .read_operator()
+            .read()
             .expect("fail read_operator")
         {
             Operator::I32Const { value } => ty
@@ -533,13 +515,14 @@ fn parse_element_section(
                 table_index,
                 offset_expr,
             } => {
+                let table_index = table_index.unwrap_or(0);
                 log::trace!("table[{table_index}]");
                 // TODO: support multiple tables
                 assert_eq!(table_index, 0);
 
                 let offset_op = offset_expr
-                    .get_binary_reader()
-                    .read_operator()
+                    .get_operators_reader()
+                    .read()
                     .expect("failed to get data section offset");
                 let offset = match offset_op {
                     Operator::I32Const { value } => value,
@@ -655,8 +638,8 @@ fn parse_data_section(
 
                 // Get offset from the base of the Linear Memory
                 let offset_op = offset_expr
-                    .get_binary_reader()
-                    .read_operator()
+                    .get_operators_reader()
+                    .read()
                     .expect("failed to get data section offset");
                 let offset = match offset_op {
                     Operator::I32Const { value } => value,
@@ -710,7 +693,7 @@ fn parse_custom_section(
         log::trace!("CustomSection other than `name` is not supported");
         return Ok(());
     }
-    let name_section_reader = NameSectionReader::new(customs.data(), customs.data_offset());
+    let name_section_reader = NameSectionReader::new(BinaryReader::new(customs.data(), customs.data_offset()));
     for name_reader in name_section_reader {
         match name_reader {
             std::result::Result::Ok(entry) => match entry {
@@ -805,10 +788,10 @@ fn parse_code_section(
     }
 
     // parse instructions
-    let mut op_reader = f.get_operators_reader()?.get_binary_reader();
+    let mut op_reader = f.get_operators_reader()?;
     let mut num_op = 0;
     while !op_reader.eof() {
-        let op = op_reader.read_operator()?;
+        let op = op_reader.read()?;
 
         log::trace!("CodeSection: op[{num_op}] = {op:?}");
         num_op += 1;

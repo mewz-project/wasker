@@ -48,11 +48,7 @@ pub fn compile_wasm_from_file(args: &Args) -> Result<()> {
 
 /// Receive a Wasm binary and compile it into ELF binary.
 pub fn compile_wasm(wasm: &[u8], args: &Args) -> Result<()> {
-    let features = WasmFeatures {
-        tail_call: false,
-        ..Default::default()
-    };
-    Validator::new_with_features(features)
+    Validator::new_with_features(WasmFeatures::WASM2)
         .validate_all(wasm)
         .context("invalid Wasm")?;
 
@@ -119,7 +115,7 @@ fn partition_functions(wasm: &[u8], jobs: usize) -> Result<Vec<Range<u32>>> {
     let mut sizes = Vec::new();
     for payload in wasmparser::Parser::new(0).parse_all(wasm) {
         if let Payload::CodeSectionEntry(body) = payload? {
-            sizes.push(body.range().len());
+            sizes.push(body.as_bytes().len());
         }
     }
     let total: usize = sizes.iter().sum();

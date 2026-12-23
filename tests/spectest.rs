@@ -458,7 +458,7 @@ struct FuncType {
 fn exported_functions(
     wasm: &[u8],
 ) -> Result<HashMap<String, Result<FuncType, NotHandledByRunner>>, String> {
-    use wasmparser::{ExternalKind, Payload, Type, TypeRef};
+    use wasmparser::{ExternalKind, Payload, TypeRef};
 
     let convert = |types: &[wasmparser::ValType]| -> Option<Vec<ValType>> {
         types
@@ -479,9 +479,9 @@ fn exported_functions(
     for payload in wasmparser::Parser::new(0).parse_all(wasm) {
         match payload.map_err(|e| format!("failed to parse module: {e}"))? {
             Payload::TypeSection(reader) => {
-                for ty in reader {
+                for ty in reader.into_iter_err_on_gc_types() {
                     types.push(match ty {
-                        Ok(Type::Func(f)) => match (convert(f.params()), convert(f.results())) {
+                        Ok(f) => match (convert(f.params()), convert(f.results())) {
                             (Some(_), Some(results)) if results.len() > 1 => {
                                 Err(NotHandledByRunner::MultiValue)
                             }
@@ -493,7 +493,7 @@ fn exported_functions(
                 }
             }
             Payload::ImportSection(reader) => {
-                for import in reader.into_iter().flatten() {
+                for import in reader.into_imports().flatten() {
                     if let TypeRef::Func(ty) = import.ty {
                         funcs.push(ty);
                     }

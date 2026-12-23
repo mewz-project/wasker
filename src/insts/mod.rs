@@ -103,9 +103,8 @@ pub(super) fn parse_instruction<'a>(
         Operator::CallIndirect {
             type_index,
             table_index,
-            table_byte,
         } => {
-            control::gen_call_indirect(environment, *type_index, *table_index, *table_byte)
+            control::gen_call_indirect(environment, *type_index, *table_index)
                 .context("error gen CallIndirect")?;
         }
         Operator::Drop => {
@@ -1144,13 +1143,11 @@ pub(super) fn parse_instruction<'a>(
         ******************************/
         Operator::MemorySize {
             mem: _,
-            mem_byte: _,
         } => {
             memory::memory_size(environment).context("error gen MemorySize")?;
         }
         Operator::MemoryGrow {
             mem: _,
-            mem_byte: _,
         } => {
             memory::memory_grow(environment).context("error gen MemoryGrow")?;
         }
