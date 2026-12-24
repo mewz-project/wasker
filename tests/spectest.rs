@@ -19,7 +19,7 @@ use std::process::{Command, ExitStatus};
 use wast::core::{NanPattern, WastArgCore, WastRetCore};
 use wast::lexer::Lexer;
 use wast::parser::{self, ParseBuffer};
-use wast::{QuoteWat, Wast, WastArg, WastDirective, WastExecute, WastInvoke, WastRet};
+use wast::{QuoteWatTest, Wast, WastArg, WastDirective, WastExecute, WastInvoke, WastRet};
 
 const SPEC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/spec/test/core");
 const RUNTIME_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/runtime");
@@ -142,8 +142,6 @@ spec_tests! {
 enum NotHandledByRunner {
     /// Directives such as `register`, `assert_exhaustion` and `assert_unlinkable`.
     Directive,
-    /// `assert_malformed` with a text module, which is rejected by the text parser, not by Wasker.
-    QuoteModule,
     /// A module that the wast crate cannot encode into a binary.
     UnencodableModule,
     /// `invoke $module ...`, which needs linking multiple modules.
@@ -301,19 +299,15 @@ fn run_wast(file: &str) {
                     Err(_) => stats.not_handled_by_runner(NotHandledByRunner::UnencodableModule),
                 }
             }
-            WastDirective::AssertMalformed {
-                module: QuoteWat::QuoteModule(..),
-                ..
-            } => stats.not_handled_by_runner(NotHandledByRunner::QuoteModule),
             WastDirective::AssertMalformed { mut module, .. } => {
                 if is_ignored(file, line, None) {
                     stats.ignored += 1;
                     continue;
                 }
-                match module.encode() {
-                    Ok(wasm) => {
+                match module.to_test() {
+                    Ok(QuoteWatTest::Binary(input) | QuoteWatTest::Text(input)) => {
                         stats.executed += 1;
-                        expect_compile_error(&dir, file, line, &wasm, &mut failures);
+                        expect_compile_error(&dir, file, line, &input, &mut failures);
                     }
                     Err(_) => stats.not_handled_by_runner(NotHandledByRunner::UnencodableModule),
                 }
@@ -389,17 +383,17 @@ fn run_wasker(wasm_path: &Path, obj_path: &Path) -> (ExitStatus, String) {
     )
 }
 
-/// Wasker must reject `wasm` with an error (exit code 1). A panic, a crash or a timeout is a failure.
+/// Wasker must reject `input` with an error (exit code 1). A panic, a crash or a timeout is a failure.
 fn expect_compile_error(
     dir: &Path,
     file: &str,
     line: usize,
-    wasm: &[u8],
+    input: &[u8],
     failures: &mut Vec<String>,
 ) {
-    let wasm_path = dir.join(format!("invalid_{line}.wasm"));
-    fs::write(&wasm_path, wasm).expect("write wasm");
-    let (status, stderr) = run_wasker(&wasm_path, &dir.join(format!("invalid_{line}.o")));
+    let input_path = dir.join(format!("invalid_{line}"));
+    fs::write(&input_path, input).expect("write input");
+    let (status, stderr) = run_wasker(&input_path, &dir.join(format!("invalid_{line}.o")));
     match status.code() {
         Some(1) => {}
         Some(0) => failures.push(format!(
