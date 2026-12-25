@@ -561,7 +561,6 @@ pub(super) fn gen_call_indirect(
     environment: &mut Environment<'_, '_>,
     type_index: u32,
     table_index: u32,
-    _table_byte: u8,
 ) -> Result<()> {
     // TODO: support larger
     assert_eq!(table_index, 0);
