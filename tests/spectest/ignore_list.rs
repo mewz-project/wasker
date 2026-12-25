@@ -19,14 +19,9 @@ pub enum Ignore {
         lines: &'static [usize],
         reason: &'static str,
     },
-    /// Skip every `assert_invalid`.
-    AssertInvalid { reason: &'static str },
 }
 
 pub const IGNORE_LIST: &[Ignore] = &[
-    Ignore::AssertInvalid {
-        reason: "Wasker does not validate modules",
-    },
     Ignore::Lines {
         wast: "address.wast",
         lines: &[
@@ -39,26 +34,6 @@ pub const IGNORE_LIST: &[Ignore] = &[
         wast: "binary.wast",
         lines: &[566, 590],
         reason: "passive element segments are not supported",
-    },
-    Ignore::Lines {
-        wast: "binary.wast",
-        lines: &[
-            40, 41, 42, 43, 44, 48, 49, 125, 145, 165, 184, 203, 223, 242, 261, 279, 297, 400, 419,
-            453, 463, 831, 1132,
-        ],
-        reason: "wasker accepts a malformed binary",
-    },
-    Ignore::Lines {
-        wast: "binary.wast",
-        lines: &[55, 76, 92, 350, 366, 410, 430, 473, 495, 1085],
-        reason: "wasker crashes on a malformed binary",
-    },
-    Ignore::Lines {
-        wast: "binary.wast",
-        lines: &[
-            6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 24, 25, 28, 31, 34,
-        ],
-        reason: "wasker panics on input that is not a Wasm binary",
     },
     Ignore::Lines {
         wast: "block.wast",
@@ -119,16 +94,6 @@ pub const IGNORE_LIST: &[Ignore] = &[
             225, 226, 227, 228, 229, 230, 247, 248, 249, 250, 251, 252, 253, 254,
         ],
         reason: "does not trap (Wasker has no trap mechanism)",
-    },
-    Ignore::Lines {
-        wast: "custom.wast",
-        lines: &[122],
-        reason: "wasker accepts a malformed binary",
-    },
-    Ignore::Lines {
-        wast: "custom.wast",
-        lines: &[101],
-        reason: "wasker crashes on a malformed binary",
     },
     Ignore::Lines {
         wast: "data.wast",
