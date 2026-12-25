@@ -128,20 +128,6 @@ impl<'a, 'b> Environment<'a, 'b> {
         self.stack.truncate(stack_size);
     }
 
-    /// Pop the stack and load the value if it is a pointer.
-    pub fn pop_and_load(&mut self) -> Result<BasicValueEnum<'a>> {
-        let pop = self.stack.pop().expect("stack empty");
-        if pop.is_pointer_value() {
-            Ok(self.builder.build_load(
-                self.inkwell_types.i64_type,
-                pop.into_pointer_value(),
-                "from_stack",
-            )?)
-        } else {
-            Ok(pop)
-        }
-    }
-
     /// Get the control frame immediately outside the current control frame.
     pub fn ref_outer_frame(&self) -> &ControlFrame<'a> {
         let frame_len = self.control_frames.len();
