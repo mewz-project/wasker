@@ -32,7 +32,7 @@ pub const IGNORE_LIST: &[Ignore] = &[
     },
     Ignore::Lines {
         wast: "binary.wast",
-        lines: &[566, 590],
+        lines: &[592, 617],
         reason: "passive element segments are not supported",
     },
     Ignore::Lines {
@@ -97,7 +97,7 @@ pub const IGNORE_LIST: &[Ignore] = &[
     },
     Ignore::Lines {
         wast: "data.wast",
-        lines: &[62, 67, 73, 78, 155, 161],
+        lines: &[66, 71, 77, 82, 159, 165],
         reason: "data segment offsets other than i32.const are not supported",
     },
     Ignore::Lines {
@@ -112,7 +112,7 @@ pub const IGNORE_LIST: &[Ignore] = &[
     },
     Ignore::Lines {
         wast: "elem.wast",
-        lines: &[80, 153, 672, 690],
+        lines: &[80, 153, 664, 682],
         reason: "element segments with expressions are not supported",
     },
     Ignore::Lines {
@@ -122,7 +122,7 @@ pub const IGNORE_LIST: &[Ignore] = &[
     },
     Ignore::Lines {
         wast: "elem.wast",
-        lines: &[654, 681],
+        lines: &[646, 673],
         reason: "reference types are not supported",
     },
     Ignore::Lines {
@@ -148,8 +148,8 @@ pub const IGNORE_LIST: &[Ignore] = &[
     Ignore::Lines {
         wast: "float_exprs.wast",
         lines: &[
-            75, 76, 106, 107, 136, 137, 148, 149, 160, 161, 172, 173, 638, 2349, 2350, 2351, 2352,
-            2353, 2354, 2355, 2356, 2357, 2358, 2359, 2360, 2361,
+            75, 76, 106, 107, 136, 137, 148, 149, 160, 161, 172, 173, 638, 2403, 2404, 2405, 2406,
+            2407, 2408, 2409, 2410, 2411, 2412, 2413, 2414, 2415,
         ],
         reason: "signaling NaN is not quieted",
     },
@@ -185,7 +185,7 @@ pub const IGNORE_LIST: &[Ignore] = &[
     },
     Ignore::Lines {
         wast: "imports.wast",
-        lines: &[465, 477, 571, 587, 594],
+        lines: &[464, 476, 570],
         reason: "imported memories are not supported",
     },
     Ignore::Lines {
@@ -239,6 +239,11 @@ pub const IGNORE_LIST: &[Ignore] = &[
         wast: "memory_fill.wast",
         lines: &[118],
         reason: "does not trap (Wasker has no trap mechanism)",
+    },
+    Ignore::Lines {
+        wast: "memory_grow.wast",
+        lines: &[318, 325],
+        reason: "imported memories are not supported",
     },
     Ignore::Lines {
         wast: "memory_grow.wast",
@@ -336,8 +341,13 @@ pub const IGNORE_LIST: &[Ignore] = &[
     },
     Ignore::Lines {
         wast: "table_grow.wast",
-        lines: &[1, 53, 67, 84],
+        lines: &[1, 53, 67, 84, 111, 117],
         reason: "reference types are not supported",
+    },
+    Ignore::Lines {
+        wast: "table_grow.wast",
+        lines: &[124],
+        reason: "table instructions are not implemented (#3)",
     },
     Ignore::Lines {
         wast: "table_init.wast",
