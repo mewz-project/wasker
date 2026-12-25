@@ -489,11 +489,18 @@ fn parse_export_section(
         match export.kind {
             wasmparser::ExternalKind::Func => {
                 log::trace!("Export func[{}] = {}", export.name, export.index);
-                environment.function_list_name[export.index as usize] = export.name.to_string();
-                if export.name == "_start" {
-                    environment.function_list_name[export.index as usize] =
-                        "wasker_start".to_string();
+                let is_start = export.name == "_start";
+                if is_start {
                     environment.start_function_idx = Some(export.index);
+                }
+                // An imported function keeps the name of the import
+                if export.index >= environment.import_section_size {
+                    let name = if is_start {
+                        "wasker_start"
+                    } else {
+                        export.name
+                    };
+                    environment.function_list_name[export.index as usize] = name.to_string();
                 }
             }
             _other => {
