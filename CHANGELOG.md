@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1](https://github.com/mewz-project/wasker/compare/v0.3.0...v0.3.1) - 2026-12-25
+
+### Other
+
+- Update spec tests to wg-2.0 ([#197](https://github.com/mewz-project/wasker/pull/197))
+- Run the malformed text tests ([#196](https://github.com/mewz-project/wasker/pull/196))
+- Update wasmparser to 0.263 ([#193](https://github.com/mewz-project/wasker/pull/193))
+- Check ld before compiling in parallel ([#195](https://github.com/mewz-project/wasker/pull/195))
+- Validate Wasm before compile ([#194](https://github.com/mewz-project/wasker/pull/194))
+- Link libgcc in release build ([#179](https://github.com/mewz-project/wasker/pull/179))
+
 ## [0.3.0](https://github.com/mewz-project/wasker/compare/v0.2.5...v0.3.0) - 2026-12-22
 
 ### Fixed
