@@ -220,7 +220,7 @@ fn run_wast(file: &str) {
                 if let Some(test_cases) = current.take() {
                     test_cases.run(&mut failures);
                 }
-                module_ignored = is_ignored(file, line, None);
+                module_ignored = is_module_ignored(file, line);
                 if module_ignored {
                     stats.ignored += 1;
                     continue;
@@ -249,7 +249,7 @@ fn run_wast(file: &str) {
                     stats.not_handled_by_runner(NotHandledByRunner::NonInvoke);
                     continue;
                 };
-                if is_ignored(file, line, Some(invoke.name)) {
+                if is_assertion_ignored(file, line, Some(invoke.name)) {
                     stats.ignored += 1;
                     continue;
                 }
@@ -266,7 +266,7 @@ fn run_wast(file: &str) {
                     stats.not_handled_by_runner(NotHandledByRunner::NonInvoke);
                     continue;
                 };
-                if is_ignored(file, line, Some(invoke.name)) {
+                if is_assertion_ignored(file, line, Some(invoke.name)) {
                     stats.ignored += 1;
                     continue;
                 }
@@ -279,7 +279,7 @@ fn run_wast(file: &str) {
                     stats.ignored += module_ignored as usize;
                     continue;
                 };
-                if is_ignored(file, line, Some(invoke.name)) {
+                if is_assertion_ignored(file, line, Some(invoke.name)) {
                     stats.ignored += 1;
                     continue;
                 }
@@ -287,7 +287,7 @@ fn run_wast(file: &str) {
                 stats.record(result, format!("{file}:{line}"), &mut failures);
             }
             WastDirective::AssertInvalid { mut module, .. } => {
-                if is_ignored(file, line, None) {
+                if is_assertion_ignored(file, line, None) {
                     stats.ignored += 1;
                     continue;
                 }
@@ -300,7 +300,7 @@ fn run_wast(file: &str) {
                 }
             }
             WastDirective::AssertMalformed { mut module, .. } => {
-                if is_ignored(file, line, None) {
+                if is_assertion_ignored(file, line, None) {
                     stats.ignored += 1;
                     continue;
                 }
@@ -342,9 +342,16 @@ fn ignored_file(file: &str) -> Option<&'static str> {
     })
 }
 
-fn is_ignored(file: &str, line: usize, invoke: Option<&str>) -> bool {
+fn is_module_ignored(file: &str, line: usize) -> bool {
     IGNORE_LIST.iter().any(|ignore| match ignore {
-        Ignore::Lines { wast, lines, .. } => *wast == file && lines.contains(&line),
+        Ignore::Modules { wast, lines, .. } => *wast == file && lines.contains(&line),
+        _ => false,
+    })
+}
+
+fn is_assertion_ignored(file: &str, line: usize, invoke: Option<&str>) -> bool {
+    IGNORE_LIST.iter().any(|ignore| match ignore {
+        Ignore::Assertions { wast, lines, .. } => *wast == file && lines.contains(&line),
         Ignore::Invoke { wast, name, .. } => *wast == file && Some(*name) == invoke,
         _ => false,
     })
