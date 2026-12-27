@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/mewz-project/wasker/compare/v0.3.1...v0.4.0) - 2026-12-27
+
+### Fixed
+
+- Call the start function ([#200](https://github.com/mewz-project/wasker/pull/200))
+
 ## [0.3.1](https://github.com/mewz-project/wasker/compare/v0.3.0...v0.3.1) - 2026-12-25
 
 ### Other
