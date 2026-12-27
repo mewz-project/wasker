@@ -65,6 +65,7 @@ pub struct Environment<'a, 'b> {
     pub linear_memory_offset_int: Option<IntValue<'a>>,
 
     pub start_function_idx: Option<u32>,
+    pub start_section_idx: Option<u32>,
 
     pub unreachable_depth: u32,
     pub unreachable_reason: UnreachableReason,
@@ -113,6 +114,7 @@ impl<'a, 'b> Environment<'a, 'b> {
             linear_memory_offset_global: None,
             linear_memory_offset_int: None,
             start_function_idx: None,
+            start_section_idx: None,
             unreachable_depth: 0,
             unreachable_reason: UnreachableReason::Reachable,
             global_table: None,

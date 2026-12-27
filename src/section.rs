@@ -69,6 +69,9 @@ pub fn translate_module(mut data: &[u8], environment: &mut Environment<'_, '_>) 
             Payload::ExportSection(exports) => {
                 parse_export_section(exports, environment)?;
             }
+            Payload::StartSection { func, .. } => {
+                environment.start_section_idx = Some(func);
+            }
             Payload::ElementSection(elements) => {
                 // parse later
                 elements_section = Some(elements);
@@ -277,6 +280,11 @@ fn complete(environment: &mut Environment<'_, '_>) -> Result<()> {
             .wasker_main_block
             .expect("should define wasker_main_block"),
     );
+    if let Some(idx) = environment.start_section_idx {
+        environment
+            .builder
+            .build_call(environment.function_list[idx as usize], &[], "")?;
+    }
     match environment.start_function_idx {
         Some(idx) => {
             environment
